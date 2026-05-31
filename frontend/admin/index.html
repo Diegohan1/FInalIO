@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario IO — Panel Administrativo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface: #ffffff;
+      --primary: #1a1a2e;
+      --accent: #e94560;
+      --accent-hover: #c73651;
+      --success: #2ecc71;
+      --warning: #f39c12;
+      --danger: #e74c3c;
+      --info: #3498db;
+      --text: #1a1a2e;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; }
+    h1, h2, h3, h4 { font-family: 'Hanken Grotesk', sans-serif; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .header-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .nav-link {
+      padding: 8px 16px; border-radius: var(--radius-sm); text-decoration: none;
+      font-weight: 500; color: var(--text-muted); transition: background 0.2s, color 0.2s;
+    }
+    .nav-link:hover { background: var(--bg); color: var(--text); }
+    .nav-link.active { background: var(--accent); color: white; }
+
+    .sidebar {
+      width: 240px; min-height: calc(100vh - 57px); background: var(--surface);
+      border-right: 1px solid var(--border); padding: 16px 0;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 20px; cursor: pointer;
+      color: var(--text-muted); transition: background 0.2s, color 0.2s; font-size: 14px; font-weight: 500;
+      border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { background: var(--bg); color: var(--text); }
+    .sidebar-item.active { color: var(--accent); border-left-color: var(--accent); background: #fef2f2; }
+
+    .kpi-card {
+      background: var(--surface); border-radius: var(--radius); padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06); text-align: center;
+    }
+    .kpi-value { font-size: 36px; font-weight: 700; line-height: 1; margin: 8px 0; }
+    .kpi-label { font-size: 13px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .inv-card {
+      background: var(--surface); border-radius: var(--radius); padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;
+      border-left: 4px solid transparent;
+    }
+    .inv-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .inv-card.green { border-left-color: var(--success); }
+    .inv-card.orange { border-left-color: var(--warning); }
+    .inv-card.red { border-left-color: var(--danger); animation: pulse-border 2s infinite; }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 2px 12px rgba(231,76,60,0.1); }
+      50% { box-shadow: 0 2px 24px rgba(231,76,60,0.4); }
+    }
+
+    .btn-restock {
+      background: var(--info); color: white; border: none; border-radius: var(--radius-sm);
+      padding: 8px 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      font-family: 'Inter', sans-serif; font-size: 13px;
+    }
+    .btn-restock:hover { background: #2980b9; transform: scale(1.02); }
+    .btn-restock:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+
+    .spinner-small { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff;
+      border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; padding: 16px 24px;
+      border-radius: var(--radius-sm); color: white; font-weight: 500; z-index: 1000;
+      transform: translateY(100px); opacity: 0; transition: transform 0.3s, opacity 0.3s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    .logs-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    .logs-table th { background: var(--bg); padding: 10px 12px; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); }
+    .logs-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .logs-table tr:hover { background: #fefce8; }
+
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 9999px; font-weight: 600; }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <nav class="header-nav">
+    <h1 style="margin:0;font-size:20px;font-weight:700;">📦 Inventario IO</h1>
+    <div style="display:flex;gap:8px;">
+      <a href="/user" class="nav-link">🛒 Compras</a>
+      <a href="/admin" class="nav-link active">⚙️ Administrar</a>
+    </div>
+  </nav>
+
+  <div style="display:flex;">
+    <aside class="sidebar">
+      <div class="sidebar-item active" data-section="dashboard" onclick="switchSection('dashboard')">
+        📊 Dashboard
+      </div>
+      <div class="sidebar-item" data-section="inventario" onclick="switchSection('inventario')">
+        📦 Inventario
+      </div>
+      <div class="sidebar-item" data-section="logs-auditoria" onclick="switchSection('logs-auditoria')">
+        📝 Logs Auditoría
+      </div>
+      <div class="sidebar-item" data-section="logs-errores" onclick="switchSection('logs-errores')">
+        ⚠️ Logs Errores
+      </div>
+    </aside>
+
+    <main style="flex:1;padding:24px;max-width:1100px;">
+      <!-- Dashboard -->
+      <section id="section-dashboard">
+        <h2 style="margin:0 0 20px;font-size:22px;">Dashboard</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;" id="kpiGrid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Productos</div>
+            <div class="kpi-value" id="kpiTotal" style="color:var(--primary);">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Alertas Stock Bajo</div>
+            <div class="kpi-value" id="kpiAlertas" style="color:var(--danger);">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Transacciones (24h)</div>
+            <div class="kpi-value" id="kpiTransacciones" style="color:var(--info);">-</div>
+          </div>
+        </div>
+        <h3 style="margin:0 0 12px;font-size:16px;">Productos Críticos (stock ≤ 5)</h3>
+        <div id="criticalProducts" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;"></div>
+      </section>
+
+      <!-- Inventario -->
+      <section id="section-inventario" style="display:none;">
+        <h2 style="margin:0 0 20px;font-size:22px;">Inventario</h2>
+        <div id="inventoryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;"></div>
+      </section>
+
+      <!-- Logs Auditoría -->
+      <section id="section-logs-auditoria" style="display:none;">
+        <h2 style="margin:0 0 20px;font-size:22px;">Logs de Auditoría</h2>
+        <div style="background:var(--surface);border-radius:var(--radius);overflow-x:auto;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+          <table class="logs-table" id="auditTable">
+            <thead>
+              <tr><th>ID</th><th>Flujo</th><th>Nodo</th><th>Resultado</th><th>Fecha</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Logs Errores -->
+      <section id="section-logs-errores" style="display:none;">
+        <h2 style="margin:0 0 20px;font-size:22px;">Logs de Errores</h2>
+        <div style="background:var(--surface);border-radius:var(--radius);overflow-x:auto;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+          <table class="logs-table" id="errorTable">
+            <thead>
+              <tr><th>ID</th><th>Flujo</th><th>Nodo</th><th>Error</th><th>Fecha</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_BASE = '/api';
+    let productos = [];
+
+    function switchSection(name) {
+      document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display = 'none');
+      document.getElementById(`section-${name}`).style.display = 'block';
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      document.querySelector(`.sidebar-item[data-section="${name}"]`).classList.add('active');
+
+      if (name === 'logs-auditoria') fetchLogs('auditoria');
+      if (name === 'logs-errores') fetchLogs('errores');
+    }
+
+    function stockClass(stock) {
+      if (stock > 10) return 'green';
+      if (stock >= 6) return 'orange';
+      return 'red';
+    }
+
+    function stockBadge(stock) {
+      if (stock > 10) return `<span style="color:var(--success);font-weight:700;">${stock} uds.</span>`;
+      if (stock >= 6) return `<span style="color:var(--warning);font-weight:700;">${stock} uds.</span>`;
+      return `<span style="color:var(--danger);font-weight:700;">${stock} uds. ⚠️</span>`;
+    }
+
+    async function fetchProductos() {
+      try {
+        const res = await fetch(`${API_BASE}/productos`);
+        const data = await res.json();
+        if (data.success) {
+          productos = data.data;
+          renderInventory(productos);
+          renderCritical(productos);
+        }
+      } catch (err) {
+        showToast('Error al cargar inventario', 'error');
+      }
+    }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch(`${API_BASE}/productos/stats`);
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('kpiTotal').textContent = data.data.totalProductos;
+          document.getElementById('kpiAlertas').textContent = data.data.alertasStockBajo;
+          document.getElementById('kpiTransacciones').textContent = data.data.transaccionesRecientes;
+        }
+      } catch (err) {}
+    }
+
+    function renderInventory(items) {
+      const grid = document.getElementById('inventoryGrid');
+      grid.innerHTML = items.map(p => `
+        <div class="inv-card ${stockClass(p.stock)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:36px;">${p.visualizador}</span>
+            <span class="mono" style="font-size:18px;font-weight:700;color:var(--accent);">Q${parseFloat(p.precio).toFixed(2)}</span>
+          </div>
+          <h3 style="font-size:15px;font-weight:600;margin:0 0 4px;">${p.nombre}</h3>
+          <p style="font-size:13px;margin:0 0 12px;">Stock: ${stockBadge(p.stock)}</p>
+          <button class="btn-restock" id="btn-restock-${p.id}" onclick="reabastecer(${p.id})">
+            📦 Reabastecer +20
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderCritical(items) {
+      const critical = items.filter(p => p.stock <= 5);
+      const grid = document.getElementById('criticalProducts');
+      if (critical.length === 0) {
+        grid.innerHTML = '<p style="color:var(--text-muted);">No hay productos con stock crítico.</p>';
+        return;
+      }
+      grid.innerHTML = critical.map(p => `
+        <div class="inv-card red" style="padding:16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:28px;">${p.visualizador}</span>
+            <div>
+              <strong style="font-size:14px;">${p.nombre}</strong>
+              <p style="margin:2px 0 0;font-size:13px;color:var(--danger);font-weight:600;">Stock: ${p.stock} uds.</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function reabastecer(productoId) {
+      const btn = document.getElementById(`btn-restock-${productoId}`);
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-small"></span> Procesando...';
+
+      try {
+        const res = await fetch(`${API_BASE}/reabastecer`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Role': 'admin',
+          },
+          body: JSON.stringify({ producto_id: productoId, cantidad: 20 }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          btn.innerHTML = '✅ ¡Hecho!';
+          showToast(`"${data.data.nombre}" reabastecido (+20)`, 'success');
+
+          const idx = productos.findIndex(p => p.id === productoId);
+          if (idx !== -1) productos[idx] = data.data;
+
+          setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            renderInventory(productos);
+            renderCritical(productos);
+            fetchStats();
+          }, 1000);
+        } else {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+          showToast(data.error || 'Error al reabastecer', 'error');
+        }
+      } catch (err) {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        showToast('Error de conexión', 'error');
+      }
+    }
+
+    async function fetchLogs(tipo) {
+      try {
+        const res = await fetch(`${API_BASE}/logs?tipo=${tipo}&limit=50`);
+        const data = await res.json();
+        if (!data.success) return;
+
+        const tableId = tipo === 'errores' ? 'errorTable' : 'auditTable';
+        const tbody = document.getElementById(tableId).querySelector('tbody');
+
+        if (data.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Sin registros</td></tr>';
+          return;
+        }
+
+        if (tipo === 'auditoria') {
+          tbody.innerHTML = data.data.map(l => `
+            <tr>
+              <td class="mono">${l.id}</td>
+              <td>${l.flujo}</td>
+              <td>${l.nodo_origen || '-'}</td>
+              <td><span class="badge ${l.resultado === 'SUCCESS' ? 'badge-success' : 'badge-error'}">${l.resultado}</span></td>
+              <td style="font-size:12px;">${new Date(l.creado_en).toLocaleString('es')}</td>
+            </tr>
+          `).join('');
+        } else {
+          tbody.innerHTML = data.data.map(l => `
+            <tr>
+              <td class="mono">${l.id}</td>
+              <td>${l.flujo}</td>
+              <td>${l.nodo_origen || '-'}</td>
+              <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;" title="${(l.mensaje_error||'').replace(/"/g,'&quot;')}">${l.mensaje_error || '-'}</td>
+              <td style="font-size:12px;">${new Date(l.creado_en).toLocaleString('es')}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        showToast('Error al cargar logs', 'error');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => { toast.classList.remove('show'); }, 3000);
+    }
+
+    fetchProductos();
+    fetchStats();
+  </script>
+</body>
+</html>

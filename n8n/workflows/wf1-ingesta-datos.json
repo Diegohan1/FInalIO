@@ -1,0 +1,133 @@
+{
+  "name": "WF1 - Ingesta de Datos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stock-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e3a7f5b2-0001-4000-8000-000000000001",
+      "name": "Webhook Stock Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "webhookId": "stock-event-webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Evento recibido y procesando' }) }}",
+        "options": {}
+      },
+      "id": "e3a7f5b2-0001-4000-8000-000000000002",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [420, 140]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicate": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b1c1d1",
+              "name": "producto_id",
+              "value": "={{ $json.body.id ?? $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "a1b1c1d2",
+              "name": "nombre",
+              "value": "={{ $json.body.nombre ?? $json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b1c1d3",
+              "name": "visualizador",
+              "value": "={{ $json.body.visualizador ?? $json.visualizador }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b1c1d4",
+              "name": "precio",
+              "value": "={{ Number($json.body.precio ?? $json.precio ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "a1b1c1d5",
+              "name": "stock",
+              "value": "={{ Number($json.body.stock ?? $json.stock ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "a1b1c1d6",
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp ?? $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e3a7f5b2-0001-4000-8000-000000000003",
+      "name": "Normalizar Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "e3a7f5b2-0001-4000-8000-000000000004",
+      "name": "Ejecutar WF2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [700, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Stock Event": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalizar Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Variables": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar WF2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    { "name": "inventario-io" }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2026-05-30T00:00:00.000Z",
+  "createdAt": "2026-05-30T00:00:00.000Z"
+}

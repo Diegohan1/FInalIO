@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario IO — Portal de Usuario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface: #ffffff;
+      --primary: #1a1a2e;
+      --accent: #e94560;
+      --accent-hover: #c73651;
+      --success: #2ecc71;
+      --warning: #f39c12;
+      --danger: #e74c3c;
+      --text: #1a1a2e;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Hanken Grotesk', sans-serif;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .btn-buy {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-buy:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: scale(1.02);
+    }
+
+    .btn-buy:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .search-bar {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px 12px 44px;
+      font-size: 16px;
+      width: 100%;
+      transition: border-color 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .search-bar:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 16px 24px;
+      border-radius: var(--radius-sm);
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    .toast.warning { background: var(--warning); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+    }
+
+    .overlay-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .badge-out {
+      background: #fee2e2;
+      color: var(--danger);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-weight: 600;
+    }
+
+    .product-emoji {
+      font-size: 48px;
+      line-height: 1;
+    }
+
+    .header-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-link {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .nav-link:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .nav-link.active {
+      background: var(--accent);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <nav class="header-nav">
+    <h1 style="margin:0;font-size:20px;font-weight:700;">📦 Inventario IO</h1>
+    <div style="display:flex;gap:8px;">
+      <a href="/user" class="nav-link active">🛒 Compras</a>
+      <a href="/admin" class="nav-link">⚙️ Administrar</a>
+    </div>
+  </nav>
+
+  <main style="max-width:1200px;margin:0 auto;padding:24px 16px;">
+    <div style="margin-bottom:24px;position:relative;">
+      <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input type="text" id="searchInput" class="search-bar" placeholder="Buscar productos..." autocomplete="off">
+    </div>
+
+    <div id="productGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;">
+    </div>
+
+    <div id="emptyState" style="display:none;text-align:center;padding:60px 20px;color:var(--text-muted);">
+      <p style="font-size:48px;">🔍</p>
+      <p style="font-size:18px;font-weight:500;">No se encontraron productos</p>
+      <p>Intenta con otro término de búsqueda</p>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="transactionOverlay" class="overlay" style="display:none;">
+    <div class="overlay-card">
+      <div id="overlaySpinner" class="spinner"></div>
+      <p id="overlayMessage" style="font-weight:500;font-size:16px;">Procesando compra...</p>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    let productos = [];
+
+    async function fetchProductos() {
+      try {
+        const res = await fetch(`${API_BASE}/productos`);
+        const data = await res.json();
+        if (data.success) {
+          productos = data.data;
+          renderProductos(productos);
+        }
+      } catch (err) {
+        showToast('Error al cargar productos', 'error');
+      }
+    }
+
+    function renderProductos(items) {
+      const grid = document.getElementById('productGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (items.length === 0) {
+        grid.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+      }
+
+      grid.style.display = 'grid';
+      empty.style.display = 'none';
+
+      grid.innerHTML = items.map(p => `
+        <div class="product-card" style="padding:20px;" data-id="${p.id}">
+          <div style="text-align:center;margin-bottom:12px;">
+            <span class="product-emoji">${p.visualizador}</span>
+          </div>
+          <h3 style="font-size:15px;font-weight:600;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.nombre}</h3>
+          <p class="mono" style="font-size:20px;font-weight:700;color:var(--accent);margin:0 0 4px;">Q${parseFloat(p.precio).toFixed(2)}</p>
+          <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px;">
+            ${p.stock > 0 ? `Stock: <strong>${p.stock}</strong> uds.` : '<span class="badge-out">Agotado</span>'}
+          </p>
+          <button
+            class="btn-buy"
+            style="width:100%;"
+            onclick="comprar(${p.id})"
+            ${p.stock <= 0 ? 'disabled' : ''}
+            id="btn-${p.id}"
+          >
+            ${p.stock > 0 ? '🛒 Registrar Compra' : 'Sin Stock'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function comprar(productoId) {
+      const btn = document.getElementById(`btn-${productoId}`);
+      if (btn) btn.disabled = true;
+
+      showOverlay(true);
+
+      try {
+        const res = await fetch(`${API_BASE}/compras`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ producto_id: productoId, cantidad: 1 }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          showOverlayMessage('✅ ¡Compra registrada!');
+          showToast(`Compra de "${data.data.producto.nombre}" registrada`, 'success');
+
+          const updated = data.data.producto;
+          const idx = productos.findIndex(p => p.id === productoId);
+          if (idx !== -1) productos[idx] = updated;
+
+          setTimeout(() => {
+            showOverlay(false);
+            renderProductos(productos);
+            document.getElementById('searchInput').dispatchEvent(new Event('input'));
+          }, 1200);
+        } else {
+          showOverlay(false);
+          showToast(data.error || 'Error al procesar la compra', 'error');
+          if (btn) btn.disabled = false;
+        }
+      } catch (err) {
+        showOverlay(false);
+        showToast('Error de conexión', 'error');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function showOverlay(show) {
+      const overlay = document.getElementById('transactionOverlay');
+      const msg = document.getElementById('overlayMessage');
+      const spinner = document.getElementById('overlaySpinner');
+      if (show) {
+        spinner.style.display = 'block';
+        msg.textContent = 'Procesando compra...';
+        overlay.style.display = 'flex';
+      } else {
+        overlay.style.display = 'none';
+      }
+    }
+
+    function showOverlayMessage(message) {
+      const spinner = document.getElementById('overlaySpinner');
+      const msg = document.getElementById('overlayMessage');
+      spinner.style.display = 'none';
+      msg.textContent = message;
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase().trim();
+      const filtered = productos.filter(p =>
+        p.nombre.toLowerCase().includes(term)
+      );
+      renderProductos(filtered);
+    });
+
+    fetchProductos();
+  </script>
+</body>
+</html>

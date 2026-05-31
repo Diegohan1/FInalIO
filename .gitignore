@@ -1,0 +1,9 @@
+node_modules/
+.env
+docker/postgres_data/
+docker/n8n_data/
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+.nyc_output/
